@@ -30,6 +30,8 @@ __BEGIN_DECLS
 
 bool custom_rom_hide_is_app_process();
 
+void __libc_set_kernel_mount_view_uid(uid_t uid);
+
 bool custom_rom_hide_should_block(const char* path);
 bool custom_rom_hide_should_block_at(int dirfd, const char* path);
 bool custom_rom_hide_should_filter_dirent(int dirfd, const char* name);

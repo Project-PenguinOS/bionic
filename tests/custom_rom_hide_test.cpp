@@ -42,6 +42,12 @@ class ScopedFd {
   int fd_;
 };
 
+class ScopedKernelMountView {
+ public:
+  explicit ScopedKernelMountView(uid_t uid) { __libc_set_kernel_mount_view_uid(uid); }
+  ~ScopedKernelMountView() { __libc_set_kernel_mount_view_uid(static_cast<uid_t>(-1)); }
+};
+
 std::string ReadAll(int fd) {
   std::string out;
   char buf[4096];
@@ -148,4 +154,39 @@ TEST(custom_rom_hide, non_partition_mount_options_are_unchanged) {
   std::string expected = MountOptions(ReadAll(native.get()), "/proc");
   ASSERT_FALSE(expected.empty());
   EXPECT_EQ(expected, MountOptions(ReadAll(filtered.get()), "/proc"));
+}
+
+TEST(custom_rom_hide, kernel_mount_view_preserves_proc_descriptor) {
+  ScopedKernelMountView mode(10000);
+  ScopedFd actual(custom_rom_hide_openat(AT_FDCWD, "/proc/self/mountinfo", O_RDONLY, 0));
+  ASSERT_GE(actual.get(), 0);
+  struct statfs filesystem;
+  ASSERT_EQ(0, fstatfs(actual.get(), &filesystem));
+  EXPECT_EQ(PROC_SUPER_MAGIC, filesystem.f_type);
+  EXPECT_FALSE(ReadAll(actual.get()).empty());
+}
+
+TEST(custom_rom_hide, kernel_mount_view_does_not_cross_users) {
+  ScopedKernelMountView mode(1010000);
+  ScopedFd actual(custom_rom_hide_openat(AT_FDCWD, "/proc/self/mounts", O_RDONLY, 0));
+  ASSERT_GE(actual.get(), 0);
+  struct statfs filesystem;
+  ASSERT_EQ(0, fstatfs(actual.get(), &filesystem));
+  EXPECT_EQ(TMPFS_MAGIC, filesystem.f_type);
+}
+
+TEST(custom_rom_hide, kernel_mount_view_reset_restores_legacy_filter) {
+  {
+    ScopedKernelMountView mode(10000);
+    ScopedFd actual(custom_rom_hide_openat(AT_FDCWD, "/proc/self/mounts", O_RDONLY, 0));
+    ASSERT_GE(actual.get(), 0);
+    struct statfs filesystem;
+    ASSERT_EQ(0, fstatfs(actual.get(), &filesystem));
+    EXPECT_EQ(PROC_SUPER_MAGIC, filesystem.f_type);
+  }
+  ScopedFd actual(custom_rom_hide_openat(AT_FDCWD, "/proc/self/mounts", O_RDONLY, 0));
+  ASSERT_GE(actual.get(), 0);
+  struct statfs filesystem;
+  ASSERT_EQ(0, fstatfs(actual.get(), &filesystem));
+  EXPECT_EQ(TMPFS_MAGIC, filesystem.f_type);
 }

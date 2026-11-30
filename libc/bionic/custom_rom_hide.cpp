@@ -153,6 +153,11 @@ static const PartitionDevEntry kPartitionDmMap[] = {
 };
 
 static _Atomic(uint64_t) g_substituted_fd_bits[HIDE_TRACKED_FD_WORD_COUNT];
+static _Atomic(uid_t) g_kernel_mount_view_uid = (uid_t)-1;
+
+void __libc_set_kernel_mount_view_uid(uid_t uid) {
+    atomic_store_explicit(&g_kernel_mount_view_uid, uid, memory_order_release);
+}
 
 static bool is_trackable_fd(int fd) {
     return fd >= 0 && fd < HIDE_TRACKED_FD_LIMIT;
@@ -741,6 +746,12 @@ static int custom_rom_hide_filter_proc(const char* path, int source_fd) {
     int saved_errno = errno;
     ProcFilterType type = get_proc_filter_type(path);
     if (type == PROC_FILTER_NONE) { errno = saved_errno; return -1; }
+
+    if ((type == PROC_FILTER_MOUNTS || type == PROC_FILTER_MOUNTINFO) &&
+        atomic_load_explicit(&g_kernel_mount_view_uid, memory_order_acquire) == getuid()) {
+        errno = saved_errno;
+        return -1;
+    }
 
     if (type != PROC_FILTER_CMDLINE) {
         LineWriter writer = (type == PROC_FILTER_MOUNTS || type == PROC_FILTER_MOUNTINFO)

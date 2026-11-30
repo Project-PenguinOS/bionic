@@ -1744,6 +1744,7 @@ LIBC_PRIVATE {
     __gtsf2; # arm
     __ledf2; # arm
     __lesf2; # arm
+    __libc_set_kernel_mount_view_uid;
     __lshrdi3; # arm
     __ltdf2; # arm
     __ltsf2; # arm
