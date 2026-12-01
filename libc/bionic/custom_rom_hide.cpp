@@ -153,7 +153,7 @@ static const PartitionDevEntry kPartitionDmMap[] = {
 };
 
 static _Atomic(uint64_t) g_substituted_fd_bits[HIDE_TRACKED_FD_WORD_COUNT];
-static _Atomic(uid_t) g_kernel_mount_view_uid = (uid_t)-1;
+static _Atomic(uid_t) g_kernel_mount_view_uid = static_cast<uid_t>(-1);
 
 void __libc_set_kernel_mount_view_uid(uid_t uid) {
     atomic_store_explicit(&g_kernel_mount_view_uid, uid, memory_order_release);
