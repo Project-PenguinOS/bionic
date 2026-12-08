@@ -128,6 +128,14 @@ TEST(custom_rom_hide, path_flag_preserves_the_original_object) {
   EXPECT_EQ(PROC_SUPER_MAGIC, fs.f_type);
 }
 
+TEST(custom_rom_hide, smaps_preserves_proc_descriptor) {
+  ScopedFd fd(custom_rom_hide_openat(AT_FDCWD, "/proc/self/smaps", O_RDONLY, 0));
+  ASSERT_GE(fd.get(), 0);
+  struct statfs fs;
+  ASSERT_EQ(0, fstatfs(fd.get(), &fs));
+  EXPECT_EQ(PROC_SUPER_MAGIC, fs.f_type);
+}
+
 TEST(custom_rom_hide, writable_open_preserves_kernel_behavior) {
   errno = 0;
   ScopedFd native(open("/proc/self/mounts", O_RDWR));

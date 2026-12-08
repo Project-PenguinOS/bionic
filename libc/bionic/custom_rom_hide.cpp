@@ -588,7 +588,7 @@ static ProcFilterType get_proc_filter_type(const char* path) {
     const char* leaf_base = strrchr(leaf, '/');
     leaf_base = leaf_base ? leaf_base + 1 : leaf;
 
-    if (strcmp(leaf_base, "maps") == 0 || strcmp(leaf_base, "smaps") == 0) return PROC_FILTER_MAPS;
+    if (strcmp(leaf_base, "maps") == 0) return PROC_FILTER_MAPS;
     if (strcmp(leaf_base, "mounts") == 0) return PROC_FILTER_MOUNTS;
     if (strcmp(leaf_base, "mountinfo") == 0) return PROC_FILTER_MOUNTINFO;
 
